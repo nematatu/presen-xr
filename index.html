@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="登壇資料が会場でどう見えるかを、好きな座席から 3D で確認できるシミュレーター。" />
+    <title>Presen XR · 会場シミュレーター</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage">
+        <canvas id="view" aria-label="会場の3Dビュー" tabindex="0"></canvas>
+      </div>
+
+      <header class="topbar">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><rect x="3" y="4" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 20h8M12 16v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">Presen XR</div>
+            <div class="brand-sub">会場の見え方シミュレーター</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="btn-center" class="chip-btn" type="button" title="スクリーンの方を向く (C)">
+            <span class="dot-ring" aria-hidden="true"></span>正面を見る
+          </button>
+          <button id="btn-fullscreen" class="chip-btn" type="button" title="全画面 (F)">全画面</button>
+          <button id="btn-panel" class="chip-btn" type="button" aria-controls="panel" aria-expanded="true">設定を隠す</button>
+        </div>
+      </header>
+
+      <div id="view-badge" class="badge" role="status"><span class="live-dot"></span><span id="view-label">聴衆視点 · 5C</span></div>
+      <div id="readout" class="readout" aria-live="polite"></div>
+
+      <div class="bottom">
+        <div class="hint">⇔ ドラッグ / 矢印キーで見回す · ホイールでズーム</div>
+        <nav class="slide-nav" aria-label="スライド送り">
+          <button id="btn-prev" type="button" aria-label="前のスライド">←</button>
+          <span id="slide-count">1 / 1</span>
+          <button id="btn-next" type="button" aria-label="次のスライド">→</button>
+        </nav>
+      </div>
+
+      <aside id="panel" class="panel" aria-label="会場の設定">
+        <div class="panel-head">
+          <h2>会場セットアップ</h2>
+          <button id="btn-close" class="icon-btn" type="button" aria-label="設定を閉じる">×</button>
+        </div>
+        <div class="panel-actions">
+          <button id="btn-save" class="btn" type="button">設定を保存</button>
+          <button id="btn-reset" class="btn ghost" type="button">初期化</button>
+          <span id="save-status" class="muted small" role="status"></span>
+        </div>
+
+        <div class="panel-body">
+          <section>
+            <h3>スライド</h3>
+            <div class="file-row">
+              <label class="btn file-btn">
+                PDF / 画像を開く
+                <input id="file-input" type="file" accept="application/pdf,.pdf,image/*" multiple hidden />
+              </label>
+              <button id="btn-demo" class="btn ghost" type="button">デモに戻す</button>
+            </div>
+            <p id="slide-source" class="muted small">デモスライド</p>
+            <label class="field">
+              <span>スクリーン内の配置</span>
+              <select id="slide-align">
+                <option value="top">上寄せ</option>
+                <option value="center">中央</option>
+              </select>
+            </label>
+          </section>
+
+          <section>
+            <h3>会場</h3>
+            <label class="field">
+              <span>プリセット</span>
+              <select id="preset"></select>
+            </label>
+            <label class="field">
+              <span>レイアウト</span>
+              <select id="layout">
+                <option value="school">スクール（机あり）</option>
+                <option value="theater">シアター（椅子のみ）</option>
+              </select>
+            </label>
+            <p class="muted small" id="preset-desc"></p>
+            <details id="dims">
+              <summary>部屋とスクリーンの寸法</summary>
+              <div class="grid2">
+                <label class="field"><span>部屋の幅 (m)</span><input data-room="width" type="number" step="0.5" /></label>
+                <label class="field"><span>奥行き (m)</span><input data-room="depth" type="number" step="0.5" /></label>
+                <label class="field"><span>天井高 (m)</span><input data-room="height" type="number" step="0.1" /></label>
+                <label class="field"><span>スクリーン下端 (m)</span><input data-room="screenBottom" type="number" step="0.1" /></label>
+                <label class="field"><span>スクリーン幅 (m)</span><input data-room="screenWidth" type="number" step="0.1" /></label>
+                <label class="field"><span>スクリーン高さ (m)</span><input data-room="screenHeight" type="number" step="0.1" /></label>
+                <label class="field"><span>ブロック数</span><input data-room="blocks" type="number" step="1" /></label>
+                <label class="field"><span>1ブロックの席数</span><input data-room="seatsPerBlock" type="number" step="1" /></label>
+              </div>
+            </details>
+            <div class="slider-row">
+              <label for="chairs">椅子</label>
+              <input id="chairs-num" type="number" min="0" step="1" aria-label="椅子の数" />
+            </div>
+            <input id="chairs" type="range" min="0" step="1" />
+            <p id="capacity-note" class="muted small"></p>
+            <div class="slider-row">
+              <label for="audience">聴衆の入り</label>
+              <output id="audience-out">75%</output>
+            </div>
+            <input id="audience" type="range" min="0" max="100" step="1" />
+          </section>
+
+          <section>
+            <h3>視点</h3>
+            <div class="seg" role="radiogroup" aria-label="視点">
+              <button type="button" role="radio" data-mode="audience" aria-checked="true">聴衆</button>
+              <button type="button" role="radio" data-mode="presenter" aria-checked="false">登壇者</button>
+            </div>
+            <div class="slider-row">
+              <label for="acuity">視力</label>
+              <output id="acuity-out">1.0</output>
+            </div>
+            <input id="acuity" type="range" min="0.1" max="2" step="0.1" />
+            <div class="slider-row">
+              <label for="font-px">本文の文字サイズ（1080p px）</label>
+              <input id="font-px" type="number" min="8" max="200" step="1" />
+            </div>
+            <dl id="metrics" class="metrics"></dl>
+          </section>
+
+          <section>
+            <div class="slider-row">
+              <h3>あなたの席</h3>
+              <output id="seat-out" class="accent">—</output>
+            </div>
+            <label class="check"><input id="heatmap" type="checkbox" /> 読みやすさを色で表示</label>
+            <div id="seatmap" class="seatmap" role="grid" aria-label="座席表"></div>
+            <div id="legend" class="legend small muted"></div>
+          </section>
+
+          <footer class="muted small about">
+            文字の判読しやすさは「視力から求めた判読限界の 2 倍」を基準に計算しています。数値は目安です。
+            ブラーはズーム（ホイール）するほど正確に見えます。
+          </footer>
+        </div>
+      </aside>
+
+      <div id="drop" class="drop" hidden><div>ここにドロップしてスライドを読み込む</div></div>
+      <div id="toast" class="toast" role="alert" hidden></div>
+      <div id="webgl-error" class="fatal" hidden>
+        <h2>WebGL が使えません</h2>
+        <p>このブラウザ / 端末では 3D 表示ができません。ハードウェアアクセラレーションを有効にするか、別のブラウザでお試しください。</p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
